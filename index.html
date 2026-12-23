@@ -32,9 +32,9 @@ body::after { content: ""; position: absolute; z-index: 0; left: 0; right: 0; to
 header h1 { color: var(--band-ink); }
 header .sub { color: var(--band-soft); }
 @media (min-width: 720px) {
-  .nav button { color: var(--band-ink); border-color: rgba(255,255,255,.28); }
-  .nav button:hover { border-color: rgba(255,255,255,.6); }
-  .nav button[aria-current=page] { background: var(--band-ink); color: var(--band); border-color: var(--band-ink); }
+  .wrap .nav button { color: var(--band-ink); border-color: rgba(255,255,255,.28); }
+  .wrap .nav button:hover { border-color: rgba(255,255,255,.6); }
+  .wrap .nav button[aria-current=page] { background: var(--band-ink); color: var(--band); border-color: var(--band-ink); }
 }
 h1 { font-family: var(--display); font-weight: 600; font-size: clamp(1.6rem, 4vw, 2.2rem); line-height: 1.15; margin: 0; text-wrap: balance; }
 h2 { font-family: var(--display); font-weight: 600; font-size: 1.1rem; margin: 0; }
@@ -46,6 +46,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .btn { background: var(--accent); color: var(--accent-ink); border: 1px solid var(--accent); border-radius: 999px; padding: 7px 18px; font-weight: 600; }
+.btn:disabled { opacity: .5; cursor: default; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); font-weight: 500; }
 .btn.ghost:hover { border-color: var(--muted); }
 .btn.danger { background: transparent; color: var(--bad); border-color: var(--bad); font-weight: 500; }
@@ -136,7 +137,7 @@ body.onboard { padding-bottom: 48px; }
 form.wizard .wiz-top { display: flex; flex-direction: column; gap: 10px; }
 form.wizard > h2, form.wizard > p.small, form.wizard .actions { display: none; }
 form.wizard .fgrid { display: block; margin-top: 0; }
-form.wizard .f, form.wizard .yn { display: none; }
+form.wizard .f, form.wizard .yn, form.wizard .f .hint { display: none; }
 form.wizard .f.on, form.wizard .yn.on { display: flex; margin-top: 4px; }
 form.wizard .f > label, form.wizard .yn-lab { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 form.wizard .f input[type=date], form.wizard .f input[type=text] { font-size: 1.1rem; padding: 12px 14px; }
@@ -289,7 +290,7 @@ a.btn { display: inline-block; text-decoration: none; }
         <p class="wiz-why" id="wiz-why"></p>
       </div>
       <h2 id="setup-title">Your info</h2>
-      <p class="small" style="margin-top:4px">Stays in this browser. Nothing you enter is sent anywhere or visible to anyone else.</p>
+      <p class="small" style="margin-top:4px">Stays in this browser. The one exception is phone notifications: if you turn them on, your device’s notification address, time zone, and the titles and dates of belled items go to the reminder server.</p>
       <div class="fgrid">
         <div class="f"><label for="f-name">First name (optional)</label><input type="text" id="f-name" maxlength="40" autocomplete="off"></div>
         <div class="f"><label for="f-sep">Separation or retirement date <span class="req" aria-hidden="true">*</span></label><input type="date" id="f-sep" required><span class="hint">Your last day of active duty.</span></div>
@@ -392,11 +393,11 @@ a.btn { display: inline-block; text-decoration: none; }
       <div class="tl" id="timeline"></div>
       <div class="cal">
         <h3>Calendar reminders</h3>
-        <p class="small">Get a reminder 7 days before each date and again on the day. The file adds two all-day entries per date to your calendar, which alerts you the way it does for any event.</p>
+        <p class="small">Get a reminder 7 days before each date and again on the day. The file adds one all-day entry per date, with both alerts built in.</p>
         <div class="actions"><button type="button" class="btn ghost" id="cal-btn">Download calendar file</button></div>
         <p class="small" id="cal-msg" role="status"></p>
         <textarea id="cal-text" aria-label="Calendar file contents" readonly hidden></textarea>
-        <p class="small">Google Calendar: Settings, then Import &amp; export, then choose the file. Outlook: File, Open &amp; Export, Import/Export, then “Comma Separated Values”. Download again if your dates change.</p>
+        <p class="small">Google Calendar: Settings, then Import &amp; export, then choose the file. It may use your own default alerts instead of the ones in the file. Outlook and Apple Calendar: open the file. Download again if your dates change.</p>
       </div>
     </section>
 
@@ -587,7 +588,7 @@ a.btn { display: inline-block; text-decoration: none; }
     else n.textContent = 'Nothing saved yet. Enter your info to start.';
   }
   function adopt(o) {
-    if (!o || typeof o !== 'object' || (o.profile && parse(o.profile.sep) === null)) throw 0;
+    if (!o || typeof o !== 'object' || !o.profile || parse(o.profile.sep) === null) throw 0; // anything else would overwrite the saved plan
     st = { profile: o.profile || null, done: o.done || {}, plans: o.plans || {}, leave: o.leave || null, bells: o.bells || {}, push: st.push || null }; save(); ui.editing = false; lcFilled = false;
     if (st.profile) fillForm(st.profile);
   }
@@ -1197,7 +1198,7 @@ a.btn { display: inline-block; text-decoration: none; }
     armed = false; $('reset-btn').textContent = 'Start over';
     if (st.push && st.push.on) turnOff(true);
     st = { profile: null, done: {}, plans: {}, bells: {}, push: null }; try { localStorage.removeItem(KEY); } catch (e) {}
-    fillForm(exampleProfile()); $('f-sep').value = ''; $('f-base').value = ''; $('f-name').value = ''; msg(''); ui.view = 'me'; wz.i = -1; render(); try { window.scrollTo(0, 0); } catch (e) {}
+    $('setup').reset(); lcFilled = false; $('lc-bal').value = ''; $('lc-sell').value = '0'; $('lc-ptdy').value = '0'; $('lc-msg').textContent = ''; msg(''); ui.view = 'me'; wz.i = -1; render(); try { window.scrollTo(0, 0); } catch (e) {}
   });
 
   (function () { var sel = $('f-base'); sel.appendChild(new Option('Choose…', ''));
