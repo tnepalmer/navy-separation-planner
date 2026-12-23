@@ -297,7 +297,7 @@ a.btn { display: inline-block; text-decoration: none; }
         <div class="f"><label for="f-how">How you’re leaving</label><select id="f-how"><option value="eaos" selected>End of enlistment or obligation (EAOS)</option><option value="ret">Retirement or Fleet Reserve</option><option value="inv">Involuntary separation</option><option value="med">Medical board (disability evaluation)</option></select></div>
         <div class="f"><label for="f-out">Last working day at your command</label><input type="date" id="f-out"><span class="hint">Earlier than EAOS if you'll take terminal leave or SkillBridge. Leave blank if unsure.</span></div>
         <div class="f"><label for="f-base">Submarine base</label><select id="f-base"></select><span class="hint">Used to show your local Fleet and Family office and claims help.</span></div>
-        <div class="f"><label for="f-grade">Paygrade</label><select id="f-grade"><option value="e5">E-1 to E-5</option><option value="e69" selected>E-6 to E-9</option><option value="off">Officer</option></select></div>
+        <div class="f"><label for="f-grade">Paygrade</label><select id="f-grade"><option value="e5">E-1 to E-5</option><option value="e69" selected>E-6 to E-9</option><option value="off">Officer, O-4 and below</option><option value="o5">Officer, O-5 and above</option></select></div>
         <div class="f"><label for="f-va">VA disability claim</label><select id="f-va"><option value="yes" selected>I plan to file, or might</option><option value="no">I won't file</option></select></div>
         <div class="f"><label for="f-move">Final move</label><select id="f-move"><option value="und" selected>Not decided yet</option><option value="gov">Navy movers ship my things</option><option value="ppm">I'll move myself (PPM)</option><option value="both">Some of each</option><option value="none">Not moving</option></select></div>
         <div class="f"><label for="f-state">State you'll live in after (optional)</label><input type="text" id="f-state" maxlength="30" autocomplete="off" placeholder="e.g. Connecticut"></div>
@@ -602,7 +602,7 @@ a.btn { display: inline-block; text-decoration: none; }
   function rel(ms) { var d = Math.round((ms - today()) / DAY); if (d === 0) return 'today'; var n = Math.abs(d).toLocaleString('en-US') + ' day' + (Math.abs(d) === 1 ? '' : 's'); return d > 0 ? 'in ' + n : n + ' ago'; }
 
   function exampleProfile() { return { name: '', base: 'norfolk', how: 'eaos', sep: iso(today() + 200 * DAY), out: '', grade: 'e69', va: 'yes', move: 'gov', state: '', married: false, sb: true, fed: true, clr: true, nuke: false }; }
-  function ctx(p) { var sep = parse(p.sep), out = parse(p.out); if (out === null || out > sep) out = sep; var how = p.how || 'eaos'; return { sep: sep, out: out, tier: p.grade === 'e5' ? 180 : 120, how: how, mv: how === 'ret' ? addYears(sep, 3) : sep + 180 * DAY }; }
+  function ctx(p) { var sep = parse(p.sep), out = parse(p.out); if (out === null || out > sep) out = sep; var how = p.how || 'eaos'; return { sep: sep, out: out, tier: { e5: 180, o5: 90 }[p.grade] || 120, how: how, mv: how === 'ret' ? addYears(sep, 3) : sep + 180 * DAY }; }
   function due(it, p, c) {
     if (it.id === 'sb') return c.sep - (c.tier + 21) * DAY;
     if (it.base === 'clr') return addYears(c.sep, 2);
@@ -694,7 +694,7 @@ a.btn { display: inline-block; text-decoration: none; }
       $('sum-title').textContent = (p.name ? p.name + '’s plan' : 'Your plan') + ' · separating ' + fmt(c.sep);
       var chips = [];
       var cb0 = BASES.filter(function (b) { return b[0] === p.base; })[0]; if (cb0) chips.push(cb0[1]);
-      chips.push({ e5: 'E-1 to E-5', e69: 'E-6 to E-9', off: 'Officer' }[p.grade]);
+      chips.push({ e5: 'E-1 to E-5', e69: 'E-6 to E-9', off: 'O-4 and below', o5: 'O-5 and above' }[p.grade]);
       if (c.out < c.sep) chips.push('Last day at command ' + fmt(c.out));
       if (p.how && p.how !== 'eaos') chips.push({ ret: 'Retiring', inv: 'Involuntary separation', med: 'Medical board' }[p.how]);
       chips.push(va(p) ? 'Filing VA claim' : 'No VA claim');
